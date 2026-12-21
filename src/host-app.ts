@@ -99,3 +99,25 @@ export const parseHints = (hints: unknown): Record<string, string> | undefined =
     .slice(0, MAX_HINTS);
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 };
+
+/** The user a handshake is for: `sub:<sub>` signed in, `anon:<installId>` anonymous, or `null` for a
+ *  token whose `sub` the SDK cannot read. The prefixes keep a `sub` of `anon:…` apart. */
+export const hintUser = (
+  sub: string | null,
+  identityToken: string | undefined,
+  installId: string,
+) => (identityToken === undefined ? `anon:${installId}` : sub === null ? null : `sub:${sub}`);
+
+/** Drops each hint whose value was already sent for a different user and records the rest for
+ *  `user`. By value, so neither several widgets on one embed key nor a hints object recreated in
+ *  render can carry one user's values to the next. */
+export const withholdForeignHints = (
+  owners: Map<string, string>,
+  user: string | null,
+  hints: Record<string, string> | undefined,
+): Record<string, string> | undefined => {
+  if (user === null || hints === undefined) return undefined;
+  const kept = Object.entries(hints).filter(([, value]) => (owners.get(value) ?? user) === user);
+  for (const [, value] of kept) owners.set(value, user);
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+};

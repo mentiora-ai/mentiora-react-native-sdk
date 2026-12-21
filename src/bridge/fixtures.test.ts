@@ -56,6 +56,7 @@ test('host fixture: a second initialize on one load gets the complete -32600 env
 
 for (const name of [
   'handshake',
+  'hints',
   'identity-refresh',
   'back-handling',
   'unknown-method',
@@ -107,6 +108,18 @@ test('page fixture unread-count: each count reaches the handler in order', async
   await peer.receive(JSON.stringify(initializeMessage()));
   for (const step of fx.steps) await peer.receive(JSON.stringify(step.message));
   assert.deepEqual(counts, [2, 0]);
+});
+
+test('page fixture hints: the initialize result carries the hints envelope exactly', async () => {
+  const fx = fixture('hints');
+  const expected = fx.steps[1].message;
+  const sent: string[] = [];
+  const peer = createHostPeer({
+    send: (r) => sent.push(r),
+    handlers: { ...stubHandlers(KEY), initialize: async () => expected.result },
+  });
+  await peer.receive(JSON.stringify(fx.steps[0].message));
+  assert.deepEqual(JSON.parse(sent[sent.length - 1] as string), expected);
 });
 
 test('page fixture open: sendOpen produces every host->page envelope exactly', async () => {
