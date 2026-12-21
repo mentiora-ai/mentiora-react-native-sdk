@@ -81,9 +81,11 @@ The SDK also sends the app's bundle identifier (iOS) or package name (Android), 
 
 ## Appearances
 
-A widget can have named appearances in Mentiora admin (Widget → Theme → Appearances), each with its own theme and, optionally, its own conversation starters and header. An appearance set to show in **Mobile app** is used in your app with no code.
+A widget can have named appearances in Mentiora admin (Widget → Theme → Appearances), each with its own theme and, optionally, its own conversation starters and header. An appearance with no conditions that is set to show in **Mobile app** is used in your app with no code.
 
-To choose one yourself, for example a dark one that follows the device theme, pass its key. `'default'` forces the main look. The key is read when the page loads.
+To choose one yourself, pass its key. `'default'` forces the main look. The SDK trims the key and throws on a non-string or a key longer than 64 characters.
+
+The page reads the key when it loads. Changing `appearance` later does not reload it.
 
 ```ts
 Mentiora.configure({ widgetUrl, appearance: 'mobile_dark' });
@@ -158,7 +160,7 @@ Mentiora.configure({
 
 | | |
 | --- | --- |
-| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `appearance`, `hints`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl`, `brand` or `hints`. |
+| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `appearance`, `hints`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl`, `brand`, `appearance` or `hints`. |
 | `Mentiora.open({ threadId? })` | Shows the overlay. |
 | `Mentiora.close()` | Hides it and keeps the page loaded. |
 | `Mentiora.logout()` | Rotates the install id, clears the token and reloads. |

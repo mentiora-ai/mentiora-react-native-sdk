@@ -144,6 +144,19 @@ test('configure with a non-string appearance throws at startup', () => {
   ).toThrow(/appearance/);
 });
 
+test('a configured appearance reaches the page through the overlay, trimmed', async () => {
+  Mentiora.configure({ ...cfg, appearance: ' mobile ' });
+  await render(<MentioraHost />);
+  await act(async () => {
+    Mentiora.open();
+  });
+  await initialize(screen.getByTestId('mentiora-webview'));
+  await waitFor(() => {
+    expect(sent().length).toBeGreaterThanOrEqual(1);
+  });
+  expect((sent().at(-1) as { result?: { appearance?: string } }).result?.appearance).toBe('mobile');
+});
+
 test('open before configure is held and runs once configure and a host exist', async () => {
   await act(async () => {
     expect(Mentiora.open()).toBeUndefined();

@@ -4,16 +4,11 @@ Each release names the bridge protocol version it speaks. GitHub Release notes a
 
 ## 0.4.0
 
-Speaks mobile bridge protocol **v1**. Choosing an appearance by surface and appearances with their own content need the Mentiora platform release that adds them; an older page reads `appearance` as a look only.
+Speaks mobile bridge protocol **v1**. Includes the changes of 0.3.0, which was never published. `hints` needs the Mentiora platform release that reads it (mentiora-ai/mentiora-platform#2387). Choosing an appearance by surface and appearances with their own content need the platform release that adds them (mentiora-ai/mentiora-platform#2388); an older page reads `appearance` as a look only.
 
 - New `appearance` option that names a widget appearance, like `appearance: 'mobile'`. The SDK sends it trimmed in the `initialize` result, leaves it out when unset or blank, and throws on a non-string or a key over 64 characters. `'default'` forces the main look. A key the widget does not have is ignored.
-- Without `appearance`, a widget with an appearance set to show in mobile apps now opens in it. The page decides that from its own URL, so this needs no SDK option.
-
-## 0.3.0
-
-Speaks mobile bridge protocol **v1**. Needs the Mentiora platform release that reads `hints` (mentiora-ai/mentiora-platform#2387).
-
 - New `hints` option that pre-fills the widget's forms, like `hints: { email, name, orderId }`. The SDK sends it in the `initialize` result: trimmed, at most 20 values of at most 256 characters each. It throws on a non-string value. For one widget URL, while the app runs, it never sends a value it already sent for a different user. An older page ignores `hints`.
+- Without `appearance`, a widget with an appearance that has no conditions and is set to show in mobile apps now opens in it. The page decides that from its own URL, so this needs no SDK option.
 
 ## 0.2.0
 
