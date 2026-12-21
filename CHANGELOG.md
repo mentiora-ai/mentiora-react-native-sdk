@@ -2,6 +2,10 @@
 
 Each release names the bridge protocol version it speaks. GitHub Release notes are copied from here.
 
+## Unreleased
+
+- New `hints` option that pre-fills the widget's forms, like `hints: { email, name, orderId }`. The SDK sends it in the `initialize` result: trimmed, at most 20 values of at most 256 characters each. It throws on a non-string value and never sends a value it already sent for a different user. The hosted page needs the Mentiora platform release that reads `hints`; an older page ignores them.
+
 ## 0.2.0
 
 Speaks mobile bridge protocol **v1**.
