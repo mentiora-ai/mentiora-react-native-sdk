@@ -74,3 +74,28 @@ export const parseBrand = (brand: unknown): string | undefined => {
   }
   return key.length > 0 ? key : undefined;
 };
+
+// The hosted page applies the same limits; see its bridge v1 README.
+const MAX_HINTS = 20;
+const MAX_HINT_LENGTH = 256;
+
+/** Throws on a wrong shape, which is a coding error; drops a blank or over-long value, which is
+ *  user data and must not crash the app. Keeps the first 20; none left means absent. */
+export const parseHints = (hints: unknown): Record<string, string> | undefined => {
+  if (hints === undefined) return undefined;
+  const entries =
+    hints !== null && typeof hints === 'object' && Object.getPrototypeOf(hints) === Object.prototype
+      ? Object.entries(hints)
+      : null;
+  if (entries === null || entries.some(([, value]) => typeof value !== 'string')) {
+    throw new Error(
+      'mentiora: hints must be an object of strings, like { email: "jane@example.com" }; ' +
+        `got ${JSON.stringify(hints)}.`,
+    );
+  }
+  const kept = entries
+    .map(([key, value]) => [key.trim(), String(value).trim()] as const)
+    .filter(([key, value]) => key.length > 0 && value.length > 0 && value.length <= MAX_HINT_LENGTH)
+    .slice(0, MAX_HINTS);
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+};

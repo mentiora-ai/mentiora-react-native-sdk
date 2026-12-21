@@ -12,7 +12,7 @@ import {
 } from './bridge/peer.js';
 import { ErrorCode, PROTOCOL_VERSION } from './bridge/protocol.js';
 import { BackChannelContext, ThreadChannelContext } from './channels.js';
-import { hostAppId, parseBrand } from './host-app.js';
+import { hostAppId, parseBrand, parseHints } from './host-app.js';
 import { IdentityUnavailable } from './identity.js';
 import {
   type HostInsets,
@@ -89,6 +89,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
   // Validated in render like `widgetUrl`, so a bad key throws at mount; first, so the
   // throw leaves the shared runtime untouched.
   const brand = parseBrand(props.brand);
+  const hints = parseHints(props.hints);
   // `getRuntime` swaps `runtime.identity` in place on reconfigure; read it live.
   const runtime = getRuntime(props);
   const threadChannel = useContext(ThreadChannelContext);
@@ -104,6 +105,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
     props,
     runtime,
     brand,
+    hints,
     backgrounded,
     threadChannel,
     ended: errorCode !== null || dismissed,

@@ -26,6 +26,8 @@ export type InitializeResult = {
   appId?: string;
   /** The integrator's brand key, trimmed; absent when unset. At most 64 characters. */
   brand?: string;
+  /** Form pre-fill values, already limited; absent when unset or withheld for another user. */
+  hints?: Record<string, string>;
 };
 
 export type HostHandlers = {

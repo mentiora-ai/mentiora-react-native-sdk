@@ -54,6 +54,7 @@ const config: MentioraConfig = {
   widgetUrl: 'https://widget.acme.mentiora.ai/h/rn/pk_wgt_x',
   identity,
   brand: 'be',
+  hints: { email: 'jane@example.com', orderId: '10023' },
   storage,
   strings,
   renderError,
@@ -72,6 +73,11 @@ const badConfig: MentioraConfig = { identity };
 const badReason: StorageUnavailableReason = 'override';
 // @ts-expect-error the count is a number, never a string
 const badCount: MentioraEvent = { type: 'unreadCountChanged', count: '3' };
+// @ts-expect-error a hint value is a string
+const badHints: MentioraConfig = {
+  widgetUrl: 'https://widget.acme.mentiora.ai/h/rn/pk_wgt_x',
+  hints: { a: 1 },
+};
 
 export default {
   fetcher,
@@ -83,4 +89,5 @@ export default {
   badConfig,
   badReason,
   badCount,
+  badHints,
 };
