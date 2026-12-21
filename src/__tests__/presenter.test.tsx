@@ -138,6 +138,12 @@ test('configure with an over-long brand throws at startup', () => {
   );
 });
 
+test('configure with a non-string appearance throws at startup', () => {
+  expect(() =>
+    Mentiora.configure({ widgetUrl: WIDGET_URL, appearance: 7 as unknown as string }),
+  ).toThrow(/appearance/);
+});
+
 test('open before configure is held and runs once configure and a host exist', async () => {
   await act(async () => {
     expect(Mentiora.open()).toBeUndefined();

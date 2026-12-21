@@ -79,6 +79,16 @@ Mentiora.configure({ widgetUrl, brand: 'be' });
 
 The SDK also sends the app's bundle identifier (iOS) or package name (Android), so Mentiora can tell your apps apart without `brand`. It reads the id from `expo-application` when the app has it, and otherwise from the `expo-constants` app config. A bare React Native app without either module sends no app id; pass `brand` there.
 
+## Appearances
+
+A widget can have named appearances in Mentiora admin (Widget → Theme → Appearances), each with its own theme and, optionally, its own conversation starters and header. An appearance set to show in **Mobile app** is used in your app with no code.
+
+To choose one yourself, for example a dark one that follows the device theme, pass its key. `'default'` forces the main look. The key is read when the page loads.
+
+```ts
+Mentiora.configure({ widgetUrl, appearance: 'mobile_dark' });
+```
+
 ## Pre-fill forms
 
 `hints` pre-fills the widget's forms, such as the handoff form that asks where your team can reach the user. The user sees each value and can change it. Mentiora receives an unedited hint only when they submit; once the user edits it, the value is their input and joins the form's draft like anything they type.
@@ -148,7 +158,7 @@ Mentiora.configure({
 
 | | |
 | --- | --- |
-| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `hints`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl`, `brand` or `hints`. |
+| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `appearance`, `hints`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl`, `brand` or `hints`. |
 | `Mentiora.open({ threadId? })` | Shows the overlay. |
 | `Mentiora.close()` | Hides it and keeps the page loaded. |
 | `Mentiora.logout()` | Rotates the install id, clears the token and reloads. |

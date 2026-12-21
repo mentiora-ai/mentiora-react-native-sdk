@@ -12,7 +12,14 @@ import {
 } from './bridge/peer.js';
 import { ErrorCode, PROTOCOL_VERSION } from './bridge/protocol.js';
 import { BackChannelContext, ThreadChannelContext } from './channels.js';
-import { hintUser, hostAppId, parseBrand, parseHints, withholdForeignHints } from './host-app.js';
+import {
+  hintUser,
+  hostAppId,
+  parseAppearance,
+  parseBrand,
+  parseHints,
+  withholdForeignHints,
+} from './host-app.js';
 import { decodeClaims, IdentityUnavailable } from './identity.js';
 import {
   type HostInsets,
@@ -89,6 +96,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
   // Validated in render like `widgetUrl`, so a bad key throws at mount; first, so the
   // throw leaves the shared runtime untouched.
   const brand = parseBrand(props.brand);
+  const appearance = parseAppearance(props.appearance);
   const hints = parseHints(props.hints);
   // `getRuntime` swaps `runtime.identity` in place on reconfigure; read it live.
   const runtime = getRuntime(props);
@@ -105,6 +113,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
     props,
     runtime,
     brand,
+    appearance,
     hints,
     backgrounded,
     threadChannel,
@@ -195,7 +204,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
     recovery.handshakeSucceeded(gen);
     // Taken last, so a tap landing during the awaits above still rides along.
     const threadId = latest.current.threadChannel?.take() ?? null;
-    const { brand } = latest.current;
+    const { brand, appearance } = latest.current;
     // Never `-32005`: an old binary can still serve a page listing a newer version.
     return {
       protocolVersion: PROTOCOL_VERSION,
@@ -209,6 +218,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
       ...(threadId !== null ? { threadId } : {}),
       ...(hostAppId !== undefined ? { appId: hostAppId } : {}),
       ...(brand !== undefined ? { brand } : {}),
+      ...(appearance !== undefined ? { appearance } : {}),
       ...(hints !== undefined ? { hints } : {}),
     };
   };
