@@ -216,15 +216,16 @@ describe('hints', () => {
     const pendingA = new Promise<string>((resolve) => {
       resolveA = resolve;
     });
+    const getTokenA = jest.fn(() => pendingA);
     const view = await render(
-      <MentioraWidget
-        widgetUrl={WIDGET_URL}
-        identity={{ getToken: () => pendingA }}
-        hints={HINTS}
-      />,
+      <MentioraWidget widgetUrl={WIDGET_URL} identity={{ getToken: getTokenA }} hints={HINTS} />,
     );
     await initialize(screen.getByTestId('mentiora-webview'));
-    const bHints = { email: 'bob@example.com' };
+    await waitFor(() => {
+      expect(getTokenA).toHaveBeenCalled();
+    });
+    // Shares a value with A's never-sent snapshot: recording A's would withhold it here.
+    const bHints = { email: 'bob@example.com', orderId: HINTS.orderId };
     await view.rerender(
       <MentioraWidget
         widgetUrl={WIDGET_URL}

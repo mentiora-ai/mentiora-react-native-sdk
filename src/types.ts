@@ -64,7 +64,7 @@ export interface MentioraConfig {
   /** Values to pre-fill in the widget's forms, by field key: `email`, `name`, or a field's name
    *  (`orderId` fills `order_id`). Typed input, never identity. At most 20, each at most 256
    *  characters; a blank or longer value is dropped. A non-string value throws. Read when the
-   *  page loads; a value sent for one user is never sent for another. */
+   *  page loads; for this widget URL, a value sent for one user is never sent for another. */
   hints?: Record<string, string>;
   /** Every event the widget raises; a throw is caught. */
   onEvent?: (event: MentioraEvent) => void;

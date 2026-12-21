@@ -117,8 +117,17 @@ test('hints are trimmed and limited, and unset or empty means absent', () => {
   assert.equal(parseHints({ email: ' ' }), undefined);
 });
 
-test('a non-object or a non-string hint throws', () => {
+test('a non-object or a non-string hint throws, without echoing the values', () => {
   for (const bad of [null, [], 'x', 1, { a: 1 }, { a: null }, new Map()]) {
     assert.throws(() => parseHints(bad), /hints must be an object of strings/);
   }
+  assert.throws(
+    () => parseHints({ email: 'private@user.test', orderId: 1 }),
+    (e: Error) => !e.message.includes('private@user.test'),
+  );
+});
+
+test('a dictionary with a null prototype is accepted', () => {
+  const hints = Object.assign(Object.create(null) as Record<string, string>, { email: 'a@b.co' });
+  assert.deepEqual(parseHints(hints), { email: 'a@b.co' });
 });

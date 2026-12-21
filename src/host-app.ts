@@ -83,14 +83,14 @@ const MAX_HINT_LENGTH = 256;
  *  user data and must not crash the app. Keeps the first 20; none left means absent. */
 export const parseHints = (hints: unknown): Record<string, string> | undefined => {
   if (hints === undefined) return undefined;
+  const proto =
+    hints !== null && typeof hints === 'object' ? Object.getPrototypeOf(hints) : undefined;
   const entries =
-    hints !== null && typeof hints === 'object' && Object.getPrototypeOf(hints) === Object.prototype
-      ? Object.entries(hints)
-      : null;
+    proto === Object.prototype || proto === null ? Object.entries(hints as object) : null;
+  // Names the shape only: the values are the user's personal data and must not reach a crash report.
   if (entries === null || entries.some(([, value]) => typeof value !== 'string')) {
     throw new Error(
-      'mentiora: hints must be an object of strings, like { email: "jane@example.com" }; ' +
-        `got ${JSON.stringify(hints)}.`,
+      'mentiora: hints must be an object of strings, like { email: "jane@example.com" }.',
     );
   }
   const kept = entries
