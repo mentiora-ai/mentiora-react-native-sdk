@@ -75,7 +75,9 @@ test('answers initialize with OUR protocol version and a session key', async () 
   expect(reply.result?.sdk).toEqual({ name: SDK_NAME, version: SDK_VERSION });
 });
 
-const initializeResult = async (props: { brand?: string; hints?: Record<string, string> } = {}) => {
+const initializeResult = async (
+  props: { brand?: string; appearance?: string; hints?: Record<string, string> } = {},
+) => {
   await render(<MentioraWidget widgetUrl={WIDGET_URL} {...props} />);
   await initialize(screen.getByTestId('mentiora-webview'));
   await waitForSent(1);
@@ -90,6 +92,27 @@ test('brand rides along trimmed; unset or blank leaves the key out', async () =>
   __resetRuntimes();
   __resetWebViews();
   expect(await initializeResult({ brand: ' ' })).not.toHaveProperty('brand');
+});
+
+test('appearance rides along trimmed; unset or blank leaves the key out', async () => {
+  expect((await initializeResult({ appearance: ' mobile ' })).appearance).toBe('mobile');
+  __resetRuntimes();
+  __resetWebViews();
+  expect(await initializeResult()).not.toHaveProperty('appearance');
+  __resetRuntimes();
+  __resetWebViews();
+  expect(await initializeResult({ appearance: ' ' })).not.toHaveProperty('appearance');
+});
+
+test('an over-long appearance throws at mount', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await expect(
+      render(<MentioraWidget widgetUrl={WIDGET_URL} appearance={'a'.repeat(65)} />),
+    ).rejects.toThrow(/appearance/);
+  } finally {
+    error.mockRestore();
+  }
 });
 
 describe('hints', () => {

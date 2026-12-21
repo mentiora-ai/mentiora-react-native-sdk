@@ -61,6 +61,11 @@ export interface MentioraConfig {
   /** Brand key for an app that serves several brands, like `'be'`; at most 64 characters,
    *  anything else throws. Read when the page loads. */
   brand?: string;
+  /** Key of a widget appearance to show, like `'mobile'`, from Widget → Theme → Appearances in
+   *  Mentiora admin; `'default'` forces the main look. Without it the widget picks an
+   *  appearance with no conditions that is set to show in mobile apps, if any. At most 64
+   *  characters, anything else throws. Read when the page loads. */
+  appearance?: string;
   /** Values to pre-fill in the widget's forms, by field key: `email`, `name`, or a field's name
    *  (`orderId` fills `order_id`). Typed input, never identity. At most 20, each at most 256
    *  characters; a blank or longer value is dropped. A non-string value throws. Read when the

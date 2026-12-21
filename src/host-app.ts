@@ -75,6 +75,19 @@ export const parseBrand = (brand: unknown): string | undefined => {
   return key.length > 0 ? key : undefined;
 };
 
+/** Trimmed; blank means unset. A key the widget does not have falls back to its own choice. */
+export const parseAppearance = (appearance: unknown): string | undefined => {
+  if (appearance === undefined) return undefined;
+  const key = typeof appearance === 'string' ? appearance.trim() : null;
+  if (key === null || key.length > MAX_BRAND) {
+    throw new Error(
+      `mentiora: appearance must be a string of at most ${MAX_BRAND} characters, like "mobile"; ` +
+        `got ${JSON.stringify(appearance)}.`,
+    );
+  }
+  return key.length > 0 ? key : undefined;
+};
+
 // The hosted page applies the same limits; see its bridge v1 README.
 const MAX_HINTS = 20;
 const MAX_HINT_LENGTH = 256;
