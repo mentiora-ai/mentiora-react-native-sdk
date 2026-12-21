@@ -2,6 +2,13 @@
 
 Each release names the bridge protocol version it speaks. GitHub Release notes are copied from here.
 
+## 0.4.0
+
+Speaks mobile bridge protocol **v1**. Choosing an appearance by surface and appearances with their own content need the Mentiora platform release that adds them; an older page reads `appearance` as a look only.
+
+- New `appearance` option that names a widget appearance, like `appearance: 'mobile'`. The SDK sends it trimmed in the `initialize` result, leaves it out when unset or blank, and throws on a non-string or a key over 64 characters. `'default'` forces the main look. A key the widget does not have is ignored.
+- Without `appearance`, a widget with an appearance set to show in mobile apps now opens in it. The page decides that from its own URL, so this needs no SDK option.
+
 ## 0.3.0
 
 Speaks mobile bridge protocol **v1**. Needs the Mentiora platform release that reads `hints` (mentiora-ai/mentiora-platform#2387).
