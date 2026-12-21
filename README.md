@@ -79,6 +79,27 @@ Mentiora.configure({ widgetUrl, brand: 'be' });
 
 The SDK also sends the app's bundle identifier (iOS) or package name (Android), so Mentiora can tell your apps apart without `brand`. It reads the id from `expo-application` when the app has it, and otherwise from the `expo-constants` app config. A bare React Native app without either module sends no app id; pass `brand` there.
 
+## Pre-fill forms
+
+`hints` pre-fills the widget's forms, such as the handoff form that asks where your team can reach the user. The user sees each value and can change it. Mentiora receives an unedited hint only when they submit; once the user edits it, the value is their input and joins the form's draft like anything they type.
+
+```ts
+Mentiora.configure({
+  widgetUrl,
+  identity,
+  hints: { email: user.email, name: user.name, orderId: '10023' },
+});
+```
+
+- `email` fills the first email field named `email` or `email_address`; a field such as `recipient_email` needs its own key. `name` fills the field named `name` or `full_name`, cleaned and cut to 100 characters. The handoff form shows a **Name** field only when `name` is set and the identity token has no name.
+- Any other key fills the form field with that name, in any spelling: `orderId`, `order_id` and `order-id` all fill `order_id`. Textarea and file fields never fill.
+- At most 20 hints, each at most 256 characters. The SDK trims values and drops a blank or longer one. A non-string value throws.
+- Hints are not identity. A hinted value counts as something the user typed. A claim in the identity token, or a value the form already holds, outranks a hint.
+- The page reads hints when it loads. Changing `hints` later does not reload it.
+- For one widget URL, while the app runs, the SDK never sends a value it already sent for a different user. The user is the token's `sub`, or the anonymous install that `Mentiora.logout()` replaces. The user it was first sent for gets it again. So values already sent while the user was anonymous are not sent after sign-in, and a value every user shares, such as a country code, stops after the first switch. The record is kept in memory: after an app restart, stop passing a signed-out user's hints yourself.
+
+The [web widget](https://mentiora.ai/docs/web-widget/configuration#pre-fill-forms) takes the same hints as `data-hint-*` attributes. An older Mentiora page ignores `hints`.
+
 ## Events
 
 ```ts
@@ -127,7 +148,7 @@ Mentiora.configure({
 
 | | |
 | --- | --- |
-| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl` or `brand`. |
+| `Mentiora.configure(config)` | Sets `widgetUrl`, `identity`, `brand`, `hints`, `onEvent`, `onOpenUrl`, `storage`, `strings` and `renderError`. Throws on a malformed `widgetUrl`, `brand` or `hints`. |
 | `Mentiora.open({ threadId? })` | Shows the overlay. |
 | `Mentiora.close()` | Hides it and keeps the page loaded. |
 | `Mentiora.logout()` | Rotates the install id, clears the token and reloads. |

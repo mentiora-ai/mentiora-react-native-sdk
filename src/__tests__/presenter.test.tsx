@@ -120,6 +120,18 @@ test('configure with a malformed widgetUrl throws at startup, naming the expecte
   expect(() => Mentiora.configure({ widgetUrl: ORIGIN })).toThrow(/widgetUrl.*\/h\/rn\//);
 });
 
+test('configure accepts hints and throws on a non-string value', () => {
+  expect(() =>
+    Mentiora.configure({ widgetUrl: WIDGET_URL, hints: { email: 'a@b.co' } }),
+  ).not.toThrow();
+  expect(() =>
+    Mentiora.configure({
+      widgetUrl: WIDGET_URL,
+      hints: { orderId: 3 } as unknown as Record<string, string>,
+    }),
+  ).toThrow(/hints/);
+});
+
 test('configure with an over-long brand throws at startup', () => {
   expect(() => Mentiora.configure({ widgetUrl: WIDGET_URL, brand: 'b'.repeat(65) })).toThrow(
     /brand/,

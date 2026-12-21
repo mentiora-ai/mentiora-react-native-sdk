@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Platform } from 'react-native';
-import { loadAppId, parseBrand } from './host-app.js';
+import { loadAppId, parseBrand, parseHints } from './host-app.js';
 
 const has = () => true;
 const missing = () => {
@@ -102,4 +102,32 @@ test('a non-string or over-long brand throws', () => {
   assert.throws(() => parseBrand('b'.repeat(65)), /brand must be a string of at most 64/);
   assert.throws(() => parseBrand(1), /brand/);
   assert.throws(() => parseBrand(null), /brand/);
+});
+
+test('hints are trimmed and limited, and unset or empty means absent', () => {
+  const many = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`k${i}`, ` v${i} `]));
+  const parsed = parseHints({ long: 'x'.repeat(257), blank: '  ', ...many });
+  assert.equal(Object.keys(parsed ?? {}).length, 20);
+  assert.equal(parsed?.k0, 'v0');
+  assert.equal(parsed?.long, undefined);
+  assert.equal(parsed?.blank, undefined);
+  assert.deepEqual(parseHints({ email: 'x'.repeat(256) }), { email: 'x'.repeat(256) });
+  assert.equal(parseHints(undefined), undefined);
+  assert.equal(parseHints({}), undefined);
+  assert.equal(parseHints({ email: ' ' }), undefined);
+});
+
+test('a non-object or a non-string hint throws, without echoing the values', () => {
+  for (const bad of [null, [], 'x', 1, { a: 1 }, { a: null }, new Map()]) {
+    assert.throws(() => parseHints(bad), /hints must be an object of strings/);
+  }
+  assert.throws(
+    () => parseHints({ email: 'private@user.test', orderId: 1 }),
+    (e: Error) => !e.message.includes('private@user.test'),
+  );
+});
+
+test('a dictionary with a null prototype is accepted', () => {
+  const hints = Object.assign(Object.create(null) as Record<string, string>, { email: 'a@b.co' });
+  assert.deepEqual(parseHints(hints), { email: 'a@b.co' });
 });

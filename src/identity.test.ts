@@ -28,9 +28,19 @@ const make = (deps: Partial<Parameters<typeof createIdentityProvider>[0]> = {}) 
   createIdentityProvider({ embedKey: 'k', storage: memory().storage, ...deps });
 
 test('decodeClaims reads exp and iat without verifying, and survives junk', () => {
-  assert.deepEqual(decodeClaims(jwt(1800000000)), { exp: 1800000000, iat: 1800000000 - 3600 });
-  assert.deepEqual(decodeClaims('not.a.jwt'), { exp: null, iat: null });
-  assert.deepEqual(decodeClaims(''), { exp: null, iat: null });
+  assert.deepEqual(decodeClaims(jwt(1800000000)), {
+    exp: 1800000000,
+    iat: 1800000000 - 3600,
+    sub: null,
+  });
+  assert.deepEqual(decodeClaims('not.a.jwt'), { exp: null, iat: null, sub: null });
+  assert.deepEqual(decodeClaims(''), { exp: null, iat: null, sub: null });
+});
+
+test('decodeClaims reads a non-empty string sub', () => {
+  assert.equal(decodeClaims(`${b64url({})}.${b64url({ sub: 'user-1' })}.sig`).sub, 'user-1');
+  assert.equal(decodeClaims(`${b64url({})}.${b64url({ sub: '' })}.sig`).sub, null);
+  assert.equal(decodeClaims(`${b64url({})}.${b64url({ sub: 42 })}.sig`).sub, null);
 });
 
 test('no identity configured means anonymous, not an error', async () => {

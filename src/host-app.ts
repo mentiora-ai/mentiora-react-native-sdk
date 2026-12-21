@@ -74,3 +74,50 @@ export const parseBrand = (brand: unknown): string | undefined => {
   }
   return key.length > 0 ? key : undefined;
 };
+
+// The hosted page applies the same limits; see its bridge v1 README.
+const MAX_HINTS = 20;
+const MAX_HINT_LENGTH = 256;
+
+/** Throws on a wrong shape, which is a coding error; drops a blank or over-long value, which is
+ *  user data and must not crash the app. Keeps the first 20; none left means absent. */
+export const parseHints = (hints: unknown): Record<string, string> | undefined => {
+  if (hints === undefined) return undefined;
+  const proto =
+    hints !== null && typeof hints === 'object' ? Object.getPrototypeOf(hints) : undefined;
+  const entries =
+    proto === Object.prototype || proto === null ? Object.entries(hints as object) : null;
+  // Names the shape only: the values are the user's personal data and must not reach a crash report.
+  if (entries === null || entries.some(([, value]) => typeof value !== 'string')) {
+    throw new Error(
+      'mentiora: hints must be an object of strings, like { email: "jane@example.com" }.',
+    );
+  }
+  const kept = entries
+    .map(([key, value]) => [key.trim(), String(value).trim()] as const)
+    .filter(([key, value]) => key.length > 0 && value.length > 0 && value.length <= MAX_HINT_LENGTH)
+    .slice(0, MAX_HINTS);
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+};
+
+/** The user a handshake is for: `sub:<sub>` signed in, `anon:<installId>` anonymous, or `null` for a
+ *  token whose `sub` the SDK cannot read. The prefixes keep a `sub` of `anon:…` apart. */
+export const hintUser = (
+  sub: string | null,
+  identityToken: string | undefined,
+  installId: string,
+) => (identityToken === undefined ? `anon:${installId}` : sub === null ? null : `sub:${sub}`);
+
+/** Drops each hint whose value was already sent for a different user and records the rest for
+ *  `user`. By value, so neither several widgets on one embed key nor a hints object recreated in
+ *  render can carry one user's values to the next. */
+export const withholdForeignHints = (
+  owners: Map<string, string>,
+  user: string | null,
+  hints: Record<string, string> | undefined,
+): Record<string, string> | undefined => {
+  if (user === null || hints === undefined) return undefined;
+  const kept = Object.entries(hints).filter(([, value]) => (owners.get(value) ?? user) === user);
+  for (const [, value] of kept) owners.set(value, user);
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+};

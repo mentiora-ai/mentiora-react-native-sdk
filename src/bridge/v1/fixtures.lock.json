@@ -1,6 +1,7 @@
 {
   "back-handling.json": "52f604ddc281f6a49f1fa425af6fb3384daa9f2a18dac3519776338ad605f22f",
   "handshake.json": "0aa976318caf77e56a6888374b2d082c452155bea9a6f8abc23f4f8afbbb2732",
+  "hints.json": "31115f573c4a22bdff8d3b1a7eb53d5078ad066eae298eca7c373e0a10e2af12",
   "identity-refresh.json": "2d91ba9c6ad2e38fdcaaea59f6c17e80d67e9606e418fbc275e254dc5e3011e2",
   "open.json": "8ec9dfb29a611b219c130729aebe402570f805fae802bc2d9f85ad61579a2316",
   "second-initialize.json": "31073590c8a9c77b3a8269fd0c3aec3ab9f5669fd09acc745924701ec0a8a69c",

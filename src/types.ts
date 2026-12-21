@@ -61,6 +61,11 @@ export interface MentioraConfig {
   /** Brand key for an app that serves several brands, like `'be'`; at most 64 characters,
    *  anything else throws. Read when the page loads. */
   brand?: string;
+  /** Values to pre-fill in the widget's forms, by field key: `email`, `name`, or a field's name
+   *  (`orderId` fills `order_id`). Typed input, never identity. At most 20, each at most 256
+   *  characters; a blank or longer value is dropped. A non-string value throws. Read when the
+   *  page loads; for this widget URL, a value sent for one user is never sent for another. */
+  hints?: Record<string, string>;
   /** Every event the widget raises; a throw is caught. */
   onEvent?: (event: MentioraEvent) => void;
   /** Return true to take over. Default opens https:, mailto: and tel: via Linking. */

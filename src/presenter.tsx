@@ -13,7 +13,7 @@ import {
   type ThreadChannel,
   ThreadChannelContext,
 } from './channels.js';
-import { parseBrand } from './host-app.js';
+import { parseBrand, parseHints } from './host-app.js';
 import { MentioraWidget } from './MentioraWidget.js';
 import { getRuntime, type MentioraRuntime } from './runtime.js';
 import type { MentioraConfig, MentioraEvent } from './types.js';
@@ -152,6 +152,7 @@ export const Mentiora = {
     // Validated here so a bad URL fails at startup, not on the user's tap.
     parseWidgetUrl(config.widgetUrl);
     parseBrand(config.brand);
+    parseHints(config.hints);
     followInstallRef(config);
     // A mounted overlay's widget reloads itself when `identity` changes.
     setState({ config });

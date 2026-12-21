@@ -12,8 +12,8 @@ import {
 } from './bridge/peer.js';
 import { ErrorCode, PROTOCOL_VERSION } from './bridge/protocol.js';
 import { BackChannelContext, ThreadChannelContext } from './channels.js';
-import { hostAppId, parseBrand } from './host-app.js';
-import { IdentityUnavailable } from './identity.js';
+import { hintUser, hostAppId, parseBrand, parseHints, withholdForeignHints } from './host-app.js';
+import { decodeClaims, IdentityUnavailable } from './identity.js';
 import {
   type HostInsets,
   hasValidInsets,
@@ -89,6 +89,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
   // Validated in render like `widgetUrl`, so a bad key throws at mount; first, so the
   // throw leaves the shared runtime untouched.
   const brand = parseBrand(props.brand);
+  const hints = parseHints(props.hints);
   // `getRuntime` swaps `runtime.identity` in place on reconfigure; read it live.
   const runtime = getRuntime(props);
   const threadChannel = useContext(ThreadChannelContext);
@@ -104,6 +105,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
     props,
     runtime,
     brand,
+    hints,
     backgrounded,
     threadChannel,
     ended: errorCode !== null || dismissed,
@@ -170,11 +172,26 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
   const buildInitializeResult = async (gen: number): Promise<InitializeResult> => {
     // Serialising all three spends the page's whole 8s budget.
     const sessionKey = toBase64Url(await randomSource.bytes(SESSION_KEY_BYTES));
-    const { runtime: live } = latest.current;
+    // Taken with the identity, so a host switching users mid-handshake cannot pair the next
+    // user's hints with this user's token.
+    const { runtime: live, hints: snapshot } = latest.current;
     const [installId, identityToken] = await Promise.all([
       live.installId(randomSource.bytes),
       live.identity.initial(),
     ]);
+    // A superseded load's answer is discarded, so it must not record hints as sent.
+    const hints =
+      gen === recovery.generation()
+        ? withholdForeignHints(
+            live.hintOwners,
+            hintUser(
+              identityToken === undefined ? null : decodeClaims(identityToken).sub,
+              identityToken,
+              installId,
+            ),
+            snapshot,
+          )
+        : undefined;
     recovery.handshakeSucceeded(gen);
     // Taken last, so a tap landing during the awaits above still rides along.
     const threadId = latest.current.threadChannel?.take() ?? null;
@@ -192,6 +209,7 @@ export function MentioraWidget(props: MentioraWidgetProps): React.JSX.Element {
       ...(threadId !== null ? { threadId } : {}),
       ...(hostAppId !== undefined ? { appId: hostAppId } : {}),
       ...(brand !== undefined ? { brand } : {}),
+      ...(hints !== undefined ? { hints } : {}),
     };
   };
 

@@ -75,7 +75,7 @@ test('answers initialize with OUR protocol version and a session key', async () 
   expect(reply.result?.sdk).toEqual({ name: SDK_NAME, version: SDK_VERSION });
 });
 
-const initializeResult = async (props: { brand?: string } = {}) => {
+const initializeResult = async (props: { brand?: string; hints?: Record<string, string> } = {}) => {
   await render(<MentioraWidget widgetUrl={WIDGET_URL} {...props} />);
   await initialize(screen.getByTestId('mentiora-webview'));
   await waitForSent(1);
@@ -90,6 +90,175 @@ test('brand rides along trimmed; unset or blank leaves the key out', async () =>
   __resetRuntimes();
   __resetWebViews();
   expect(await initializeResult({ brand: ' ' })).not.toHaveProperty('brand');
+});
+
+describe('hints', () => {
+  const HINTS = { email: 'jane@example.com', orderId: '10023' };
+  // Unsigned: the SDK only reads `sub`, and the server checks the signature.
+  const tokenFor = (sub?: string): string =>
+    `e30.${toBase64Url(Uint8Array.from(Buffer.from(JSON.stringify(sub === undefined ? {} : { sub }))))}.sig`;
+  const lastResult = (view = __lastWebView()) =>
+    (
+      sentFrom(view).findLast((m) => 'result' in m) as
+        | { result: Record<string, unknown> }
+        | undefined
+    )?.result;
+  // Each load answers its own `initialize`; waits for that answer.
+  const handshake = async (): Promise<Record<string, unknown>> => {
+    const view = __lastWebView();
+    await initialize(screen.getByTestId('mentiora-webview'));
+    await waitFor(() => {
+      expect(lastResult(view)).toBeDefined();
+    });
+    return lastResult(view) as Record<string, unknown>;
+  };
+
+  test('hints ride along trimmed; unset leaves the key out', async () => {
+    expect((await initializeResult({ hints: { email: ' jane@example.com ' } })).hints).toEqual({
+      email: 'jane@example.com',
+    });
+    __resetRuntimes();
+    __resetWebViews();
+    expect(await initializeResult()).not.toHaveProperty('hints');
+  });
+
+  test("logout withholds the previous anonymous user's hints", async () => {
+    await render(<MentioraWidget widgetUrl={WIDGET_URL} hints={HINTS} />);
+    expect((await handshake()).hints).toEqual(HINTS);
+    await act(() => getRuntime({ widgetUrl: WIDGET_URL }).logout());
+    expect(await handshake()).not.toHaveProperty('hints');
+  });
+
+  test('a stable identity callback switching users withholds hints', async () => {
+    let sub = 'a';
+    const identity = { getToken: () => tokenFor(sub) };
+    await render(
+      <MentioraWidget widgetUrl={WIDGET_URL} identity={identity} hints={{ ...HINTS }} />,
+    );
+    expect((await handshake()).hints).toEqual(HINTS);
+    sub = 'b';
+    await act(() => getRuntime({ widgetUrl: WIDGET_URL }).reload());
+    expect(await handshake()).not.toHaveProperty('hints');
+  });
+
+  test('a replacement identity for another user withholds hints, and the first user gets them back', async () => {
+    const view = await render(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('a') }}
+        hints={HINTS}
+      />,
+    );
+    expect((await handshake()).hints).toEqual(HINTS);
+    await view.rerender(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('b') }}
+        hints={HINTS}
+      />,
+    );
+    expect(await handshake()).not.toHaveProperty('hints');
+    await view.rerender(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('a') }}
+        hints={HINTS}
+      />,
+    );
+    expect((await handshake()).hints).toEqual(HINTS);
+  });
+
+  test('a new value is sent for the new user', async () => {
+    const view = await render(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('a') }}
+        hints={HINTS}
+      />,
+    );
+    await handshake();
+    await view.rerender(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('b') }}
+        hints={{ ...HINTS, email: 'bob@example.com' }}
+      />,
+    );
+    expect((await handshake()).hints).toEqual({ email: 'bob@example.com' });
+  });
+
+  test('a sub that looks anonymous does not collide with the anonymous user', async () => {
+    const view = await render(<MentioraWidget widgetUrl={WIDGET_URL} hints={HINTS} />);
+    const anonymous = await handshake();
+    await view.rerender(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor(`anon:${anonymous.installId as string}`) }}
+        hints={HINTS}
+      />,
+    );
+    expect(await handshake()).not.toHaveProperty('hints');
+  });
+
+  test('a token without sub sends no hints', async () => {
+    await render(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor() }}
+        hints={HINTS}
+      />,
+    );
+    expect(await handshake()).not.toHaveProperty('hints');
+  });
+
+  test('a superseded handshake records nothing for the next user', async () => {
+    let resolveA: (token: string) => void = () => {};
+    const pendingA = new Promise<string>((resolve) => {
+      resolveA = resolve;
+    });
+    const getTokenA = jest.fn(() => pendingA);
+    const view = await render(
+      <MentioraWidget widgetUrl={WIDGET_URL} identity={{ getToken: getTokenA }} hints={HINTS} />,
+    );
+    await initialize(screen.getByTestId('mentiora-webview'));
+    await waitFor(() => {
+      expect(getTokenA).toHaveBeenCalled();
+    });
+    // Shares a value with A's never-sent snapshot: recording A's would withhold it here.
+    const bHints = { email: 'bob@example.com', orderId: HINTS.orderId };
+    await view.rerender(
+      <MentioraWidget
+        widgetUrl={WIDGET_URL}
+        identity={{ getToken: () => tokenFor('b') }}
+        hints={bHints}
+      />,
+    );
+    await act(async () => {
+      resolveA(tokenFor('a'));
+      await pendingA;
+    });
+    expect((await handshake()).hints).toEqual(bHints);
+  });
+
+  test('two widgets on one embed key both withhold after logout', async () => {
+    await render(
+      <>
+        <MentioraWidget widgetUrl={WIDGET_URL} hints={HINTS} />
+        <MentioraWidget widgetUrl={WIDGET_URL} hints={{ ...HINTS }} />
+      </>,
+    );
+    const answerAll = async () => {
+      const views = __webViews().slice(-2);
+      for (const el of screen.getAllByTestId('mentiora-webview')) await initialize(el);
+      await waitFor(() => {
+        for (const v of views) expect(lastResult(v)).toBeDefined();
+      });
+      return views.map((v) => lastResult(v) as Record<string, unknown>);
+    };
+    for (const result of await answerAll()) expect(result.hints).toEqual(HINTS);
+    await act(() => getRuntime({ widgetUrl: WIDGET_URL }).logout());
+    for (const result of await answerAll()) expect(result).not.toHaveProperty('hints');
+  });
 });
 
 test('an over-long brand throws at mount', async () => {

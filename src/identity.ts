@@ -63,9 +63,9 @@ const bytesToUtf8 = (bytes: Uint8Array): string => {
   return out;
 };
 
-type JwtClaims = { exp: number | null; iat: number | null };
+type JwtClaims = { exp: number | null; iat: number | null; sub: string | null };
 
-const NO_CLAIMS: JwtClaims = { exp: null, iat: null };
+const NO_CLAIMS: JwtClaims = { exp: null, iat: null, sub: null };
 
 const numberOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
@@ -76,8 +76,12 @@ export const decodeClaims = (jwt: string): JwtClaims => {
     if (!segment) return NO_CLAIMS;
     const parsed: unknown = JSON.parse(bytesToUtf8(fromBase64Url(segment)));
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return NO_CLAIMS;
-    const { exp, iat } = parsed as Record<string, unknown>;
-    return { exp: numberOrNull(exp), iat: numberOrNull(iat) };
+    const { exp, iat, sub } = parsed as Record<string, unknown>;
+    return {
+      exp: numberOrNull(exp),
+      iat: numberOrNull(iat),
+      sub: typeof sub === 'string' && sub.length > 0 ? sub : null,
+    };
   } catch {
     return NO_CLAIMS;
   }

@@ -27,6 +27,8 @@ export type MentioraRuntime = {
    *  `initialize`, so a changed identity has to force a reload. */
   reload: () => void;
   onReload: (fn: () => void) => () => void;
+  /** Each hint value sent, by the user it was sent for; see `withholdForeignHints`. */
+  hintOwners: Map<string, string>;
 };
 
 type RuntimeEntry = {
@@ -131,6 +133,7 @@ const buildEntry = (config: MentioraConfig, embedKey: string): RuntimeEntry => {
   const runtime: MentioraRuntime = {
     reload,
     installId,
+    hintOwners: new Map(),
     installRef: async () => {
       // A read mid-logout would otherwise return the id being deleted.
       await rotation;
